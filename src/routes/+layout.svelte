@@ -1,90 +1,96 @@
 <script lang="ts">
 	import '../app.pcss';
-	import { beforeNavigate } from '$app/navigation';
-	import { base } from '$app/paths';
 	import { onMount } from 'svelte';
-	import {
-		Button,
-		Label,
-		Input,
-		Modal,
-		Checkbox,
-		Footer,
-		FooterCopyright,
-		FooterLinkGroup,
-		FooterLink
-	} from 'flowbite-svelte';
-	import {
-		FireOutline,
-		ExclamationCircleOutline,
-		UserCircleOutline,
-		BugOutline
-	} from 'flowbite-svelte-icons';
-	import Navbar from '$lib/components/Navbar.svelte';
 	import { site } from '$lib/config';
 	import { metadata } from '$lib/app/stores';
-	import Speeddial from '$lib/components/Speeddial.svelte';
 	import { startHeartbeatCheck, stopHeartbeatCheck } from '$lib/app/heartbeat';
 	import Toast from '$lib/components/Toast.svelte';
 	import { pb } from '$lib/pocketbase';
 	import { logger } from '$lib/logger';
 
 	$: title = ($metadata.title ? $metadata.title + ' | ' : '') + site.name;
-	$: description = site.description;
-	$: headline = $metadata.title;
+	$: isSuperUser = pb.authStore.model?.isSuperuser || false;
 
 	onMount(() => {
 		startHeartbeatCheck();
 		if (!pb.authStore.isValid) {
-			logger.info('layout', 'Clearing auth store');
 			pb.authStore.clear();
 		}
 		return () => stopHeartbeatCheck();
 	});
-
-	beforeNavigate(() => {});
 </script>
 
 <svelte:head>
 	<title>{title}</title>
-	<meta name="description" content={description} />
 </svelte:head>
 
-<div class="">
+<div class="app">
 	<header>
-		<Navbar />
+		<nav>
+			<a href="/" class="brand">{site.name}</a>
+			<div class="nav-links">
+				{#if !pb?.authStore?.isValid}
+					<a href="/login">Login</a>
+				{:else if isSuperUser}
+					<a href="/cards">New card</a>
+					<a href="/projects/create">New project</a>
+				{/if}
+			</div>
+		</nav>
 	</header>
-	<main class="">
-		<div class="">
-			<slot />
-		</div>
+	<main>
+		<slot />
 	</main>
-	<Footer class="flex justify-center">
-		<FooterLinkGroup ulClass="flex">
-			<p class="cursor-pointer px-2 text-gray-900" on:click={() => window.location.assign('/')}>
-				/
-			</p>
-			{#if !pb?.authStore?.isValid}
-				<p
-					class="cursor-pointer px-2 text-gray-900"
-					on:click={() => window.location.assign('/login')}
-				>
-					Login
-				</p>
-			{/if}
-			{#if pb?.authStore?.isValid}
-				<p
-					class="cursor-pointer px-2 text-gray-900"
-					on:click={() => window.location.assign('/projects/create')}
-				>
-					New project
-				</p>
-			{/if}
-		</FooterLinkGroup>
-	</Footer>
 </div>
 <Toast />
-<Speeddial />
 
 <style>
+	:global(*) {
+		box-sizing: border-box;
+		margin: 0;
+		padding: 0;
+	}
+	:global(body) {
+		font-family: system-ui, -apple-system, sans-serif;
+		line-height: 1.5;
+	}
+	:global(a) {
+		color: inherit;
+		text-decoration: none;
+	}
+	:global(a:hover) {
+		text-decoration: underline;
+	}
+	.app {
+		min-height: 100vh;
+		display: flex;
+		flex-direction: column;
+	}
+	header {
+		border-bottom: 1px solid #e5e5e5;
+	}
+	nav {
+		max-width: 1200px;
+		margin: 0 auto;
+		padding: 0.75rem 1rem;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.brand {
+		font-weight: 600;
+		font-size: 1.125rem;
+	}
+	.nav-links {
+		display: flex;
+		gap: 1rem;
+		font-size: 0.875rem;
+	}
+	main {
+		flex: 1;
+		max-width: 1200px;
+		width: 100%;
+		margin: 0 auto;
+		padding: 1.5rem 1rem;
+	}
 </style>

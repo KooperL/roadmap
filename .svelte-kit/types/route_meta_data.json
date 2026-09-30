@@ -1,8 +1,5 @@
 {
 	"/": [],
 	"/cards": [],
-	"/cards/create": [],
-	"/login": [],
-	"/projects/create": [],
-	"/update": []
+	"/login": []
 }

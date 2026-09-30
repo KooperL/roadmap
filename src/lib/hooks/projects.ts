@@ -1,5 +1,4 @@
 import {
-	cardsState,
 	createProjectState,
 	fetchStatus,
 	projectsState,

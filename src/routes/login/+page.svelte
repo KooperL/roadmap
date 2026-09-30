@@ -1,18 +1,12 @@
 <script lang="ts">
-	import 'flowbite';
-	import '../../app.pcss';
 	import { Input, Button } from 'flowbite-svelte';
-	import { currentUser, pb } from '$lib/pocketbase';
-	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { pb } from '$lib/pocketbase';
 	import { logger } from '$lib/logger';
-	import PageLayout from '$lib/components/PageLayout.svelte';
 	import { site } from '$lib/config';
 
 	let email: string;
 	let password: string;
 	let errorState = false;
-	let returnTo = $page.url.searchParams.get('returnTo');
 
 	async function login() {
 		const authData = await pb.collection('users').authWithPassword(email, password);
@@ -33,41 +27,43 @@
 	<title>Login | {site.name}</title>
 </svelte:head>
 
-<PageLayout title="Login" description="Login to your account to access more features">
-	<form on:submit|preventDefault={onSubmit} class="mt-4">
+<div class="max-w-md mx-auto">
+	<h1 class="text-3xl font-bold mb-2">Login</h1>
+	<p class="mb-6 text-gray-600">Login to your account to access more features</p>
+
+	<form on:submit|preventDefault={onSubmit} class="space-y-4">
 		{#if errorState}
 			<p class="text-red-500">Invalid username or password</p>
 		{/if}
 		<div>
-			<label class="block" for="email">email</label>
-			<Input
-				data-testid="login-email-field"
+			<label class="block mb-1 font-medium" for="email">Email</label>
+			<input
 				id="email"
 				type="email"
 				bind:value={email}
-				placeholder="email"
+				placeholder="email@example.com"
+				class="w-full border rounded px-3 py-2"
+				required
 			/>
 		</div>
-		<div class="mt-4">
-			<label class="block" for="password">Password</label>
-			<Input
-				data-testid="login-password-field"
+		<div>
+			<label class="block mb-1 font-medium" for="password">Password</label>
+			<input
 				id="password"
 				bind:value={password}
 				type="password"
 				placeholder="Password"
+				class="w-full border rounded px-3 py-2"
+				required
 			/>
 		</div>
-		<div class="mt-4 flex items-center justify-center">
-			<Button
-				data-testid="login-form-submit"
-				class=""
-				type="button"
-				on:click={(e) => {
-					onSubmit(e);
-					logger.info('login', 'login form submit');
-				}}>Login</Button
+		<div class="pt-4">
+			<button
+				type="submit"
+				class="border rounded px-4 py-2 w-full"
 			>
+				Login
+			</button>
 		</div>
 	</form>
-</PageLayout>
+</div>

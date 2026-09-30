@@ -1,108 +1,218 @@
 <script lang="ts">
-	import CardList from '$lib/components/CardList.svelte';
-	import CardListPretty from '$lib/components/CardListPretty.svelte';
-	import CardViewSimple from '$lib/components/CardViewSimple.svelte';
-	import { site } from '$lib/config';
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { pb } from '$lib/pocketbase';
+	import { getCardsSimpleList } from '$lib/hooks/cards';
 	import { getProjects, getWorkflows } from '$lib/hooks/projects';
-	import { getCard, getCards, resetGetCard, updateCard } from '$lib/hooks/cards';
 	import {
 		fetchStatus,
-		cardsState,
-		cardState,
+		cardsSimpleRecordState,
 		projectsState,
 		workflowState
 	} from '$lib/app/stores';
-	import { ListPlaceholder } from 'flowbite-svelte';
-	import type { CardListPrettyColumn } from '$lib/types';
+	import type { CardsSimpleRecord } from '$lib/types';
+	import { pb } from '$lib/pocketbase';
 
-	let route: string | null = null;
-	let listView: boolean = false;
-	let isAuthenticated = false;
-	let cardsByStatusByProject: { [key: string]: { [key: string]: CardListPrettyColumn } } = {};
+	interface StatusColumn {
+		name: string;
+		position: number;
+		cards: CardsSimpleRecord[];
+	}
+
+	interface ProjectBoard {
+		name: string;
+		columns: StatusColumn[];
+	}
+
+	let boards: ProjectBoard[] = [];
+
+	$: isSuperUser = pb.authStore.model?.isSuperuser || false;
 
 	onMount(async () => {
-
-		if ($projectsState.status !== fetchStatus.success) {
-			await getProjects();
-		}
-
-		const urlParams = new URLSearchParams(window.location.search);
-		if (urlParams.has('projectId')) {
-			route = $projectsState.data.find(i => i.name = urlParams.get('projectId'))
-		}
-		if (urlParams.has('list') && urlParams.get('list') === 'true') {
-			listView = true
-		}
-
-		if ($cardsState.status !== fetchStatus.success) {
-			await getCards(route);
-		}
-
-		if ($workflowState.status !== fetchStatus.success) {
-			await getWorkflows();
-		}
-
-		if (pb.authStore.isValid) {
-			isAuthenticated = true;
-		}
-		organiseResponses();
+		await Promise.all([
+			getCardsSimpleList(),
+			getProjects(),
+			getWorkflows()
+		]);
 	});
 
-	$: organiseResponses();
-	function organiseResponses() {
-		if ($projectsState?.status !== fetchStatus.success) return;
-		$projectsState.data.forEach((project) => {
-			const projName = project.name;
-			const statuses = $workflowState.data.find(
-				(workflow) => workflow.id === project.workflow
-			)?.statuses;
-			statuses.forEach((status) => {
-				if (!cardsByStatusByProject[projName]) {
-					cardsByStatusByProject[projName] = {};
-				}
-				cardsByStatusByProject[projName][status.name] = {
-					position: status.position,
-					isActive: status.is_active,
-					cards: [],
-					isTerminal: status.is_terminal
-				};
-			});
-		});
+	$: if (
+		$cardsSimpleRecordState.status === fetchStatus.success &&
+		$projectsState.status === fetchStatus.success &&
+		$workflowState.status === fetchStatus.success
+	) {
+		boards = buildBoards(
+			$cardsSimpleRecordState.data || [],
+			$projectsState.data || [],
+			$workflowState.data || []
+		);
+	}
 
-		$cardsState.data.forEach((card) => {
-			const projName = card.project;
-			const statusName = card.status;
-			if (cardsByStatusByProject[projName] && cardsByStatusByProject[projName][statusName]) {
-				cardsByStatusByProject[projName][statusName].cards.push(card);
+	function buildBoards(
+		cards: CardsSimpleRecord[],
+		projects: any[],
+		workflows: any[]
+	): ProjectBoard[] {
+		return projects.map((project) => {
+			const workflow = workflows.find((w: any) => w.id === project.workflow);
+			const statuses: any[] = workflow?.statuses || [];
+
+			const columns: StatusColumn[] = statuses
+				.slice()
+				.sort((a: any, b: any) => (a.position || 0) - (b.position || 0))
+				.map((s: any) => ({
+					name: s.name,
+					position: s.position || 0,
+					cards: []
+				}));
+
+			const columnMap = new Map(columns.map((c) => [c.name, c]));
+
+			for (const card of cards) {
+				if (card.project !== project.name) continue;
+				const col = columnMap.get(card.status || '');
+				if (col) {
+					col.cards.push(card);
+				}
 			}
+
+			return { name: project.name, columns };
 		});
 	}
+
+	let isLoading = true;
+	$: isLoading =
+		$projectsState.status === fetchStatus.loading ||
+		$projectsState.status === fetchStatus.idle;
 </script>
 
-<svelte:head>
-	<title>Cards | {site.name}</title>
-</svelte:head>
-
-<div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-	{#if !Object.keys(cardsByStatusByProject).length}
-		<ListPlaceholder divClass="w-full" />
-	{:else}
-		{#each $projectsState.data as project}
-			<div class="mb-8">
-				<div class="mb-6 text-center">
-					<h2 class="text-3xl font-bold text-gray-900 dark:text-white">
-						{project.name}
-					</h2>
-				</div>
-        {#if listView}
-				  <CardList canEdit={isAuthenticated} cards={cardsByStatusByProject[project.name]} />
-        {:else}
-				  <CardListPretty canEdit={isAuthenticated} cards={cardsByStatusByProject[project.name]} />
-        {/if}
+{#if isLoading}
+	<p class="loading">Loading...</p>
+{:else if $projectsState.status === fetchStatus.error}
+	<p class="error">Error: {$projectsState.errorMessage}</p>
+{:else if boards.length === 0}
+	<p class="empty">No projects yet.</p>
+{:else}
+	{#each boards as board}
+		<section class="board">
+			<div class="board-header">
+				<h2 class="board-title">{board.name}</h2>
+				{#if isSuperUser}
+					<a href="/cards?project={board.name}" class="add-card">+ Add card</a>
+				{/if}
 			</div>
-		{/each}
-	{/if}
-</div>
+			<div class="columns">
+				{#each board.columns as col}
+					<div class="column">
+						<div class="column-header">
+							<span>{col.name}</span>
+							<span class="count">{col.cards.length}</span>
+						</div>
+						<div class="column-body">
+							{#each col.cards as card}
+								<a href="/cards?cardId={card.card}" class="card">
+									<span class="card-title">{card.title}</span>
+									{#if card.category}
+										<span class="card-meta">{card.category}</span>
+									{/if}
+								</a>
+							{/each}
+						</div>
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/each}
+{/if}
+
+<style>
+	.loading,
+	.empty {
+		padding: 2rem 0;
+		font-size: 0.875rem;
+	}
+	.error {
+		padding: 2rem 0;
+		font-size: 0.875rem;
+	}
+	.board {
+		margin-bottom: 2.5rem;
+	}
+	.board-header {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 0.75rem;
+	}
+	.board-title {
+		font-size: 1.25rem;
+		font-weight: 600;
+	}
+	.add-card {
+		font-size: 0.875rem;
+		padding: 0.25rem 0.75rem;
+		border: 1px solid #ccc;
+		border-radius: 4px;
+	}
+	.add-card:hover {
+		background: #f5f5f5;
+		text-decoration: none;
+	}
+	.columns {
+		display: flex;
+		gap: 0.75rem;
+		overflow-x: auto;
+		padding-bottom: 0.5rem;
+	}
+	.column {
+		flex: 1;
+		min-width: 180px;
+		max-width: 280px;
+		border: 1px solid #e5e5e5;
+		border-radius: 4px;
+		background: #fafafa;
+	}
+	.column-header {
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px solid #e5e5e5;
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.025em;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.count {
+		font-weight: 400;
+		font-size: 0.75rem;
+		opacity: 0.6;
+	}
+	.column-body {
+		padding: 0.5rem;
+		display: flex;
+		flex-direction: column;
+		gap: 0.375rem;
+		min-height: 2rem;
+	}
+	.card {
+		display: block;
+		padding: 0.5rem 0.625rem;
+		border: 1px solid #e5e5e5;
+		border-radius: 3px;
+		background: white;
+		font-size: 0.8125rem;
+	}
+	.card:hover {
+		border-color: #ccc;
+		text-decoration: none;
+	}
+	.card-title {
+		display: block;
+		font-weight: 500;
+	}
+	.card-meta {
+		display: block;
+		font-size: 0.6875rem;
+		opacity: 0.6;
+		margin-top: 0.25rem;
+	}
+</style>
