@@ -59,7 +59,8 @@
 	let newTagInput = '';
 
 	$: cardId = $page.url.searchParams.get('cardId') || '';
-	$: isSuperUser = true;
+	$: isSuperUser = pb.authStore.model?.isSuperuser || false;
+	$: isLoggedIn = pb.authStore.isValid;
 	$: card = $cardShallowHistoryState.data;
 	$: users = $usersState.data || [];
 	$: projects = $projectsState.data || [];
@@ -81,7 +82,7 @@
 
 	onMount(async () => {
 		if (!cardId) {
-			if (!isSuperUser) {
+			if (!isLoggedIn) {
 				toast.error('Access denied');
 				goto('/');
 				return;

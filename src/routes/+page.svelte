@@ -24,14 +24,10 @@
 
 	let boards: ProjectBoard[] = [];
 
-	$: isSuperUser = pb.authStore.model?.isSuperuser || false;
+	$: isLoggedIn = pb.authStore.isValid;
 
 	onMount(async () => {
-		await Promise.all([
-			getCardsSimpleList(),
-			getProjects(),
-			getWorkflows()
-		]);
+		await Promise.all([getCardsSimpleList(), getProjects(), getWorkflows()]);
 	});
 
 	$: if (
@@ -80,8 +76,7 @@
 
 	let isLoading = true;
 	$: isLoading =
-		$projectsState.status === fetchStatus.loading ||
-		$projectsState.status === fetchStatus.idle;
+		$projectsState.status === fetchStatus.loading || $projectsState.status === fetchStatus.idle;
 </script>
 
 {#if isLoading}
@@ -95,7 +90,7 @@
 		<section class="board">
 			<div class="board-header">
 				<h2 class="board-title">{board.name}</h2>
-				{#if isSuperUser}
+				{#if isLoggedIn}
 					<a href="/cards?project={board.name}" class="add-card">+ Add card</a>
 				{/if}
 			</div>

@@ -31,9 +31,11 @@
 			<div class="nav-links">
 				{#if !pb?.authStore?.isValid}
 					<a href="/login">Login</a>
-				{:else if isSuperUser}
+				{:else}
 					<a href="/cards">New card</a>
-					<a href="/projects/create">New project</a>
+					{#if isSuperUser}
+						<a href="/projects/create">New project</a>
+					{/if}
 				{/if}
 			</div>
 		</nav>
@@ -51,7 +53,10 @@
 		padding: 0;
 	}
 	:global(body) {
-		font-family: system-ui, -apple-system, sans-serif;
+		font-family:
+			system-ui,
+			-apple-system,
+			sans-serif;
 		line-height: 1.5;
 	}
 	:global(a) {
