@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.pcss';
 	import { onMount } from 'svelte';
+	import { page } from '$app/stores';
 	import { site } from '$lib/config';
 	import { metadata } from '$lib/app/stores';
 	import { startHeartbeatCheck, stopHeartbeatCheck } from '$lib/app/heartbeat';
@@ -10,6 +11,7 @@
 
 	$: title = ($metadata.title ? $metadata.title + ' | ' : '') + site.name;
 	$: isSuperUser = pb.authStore.model?.isSuperuser || false;
+	$: embed = $page.url.searchParams.get('embed') === 'true';
 
 	onMount(() => {
 		startHeartbeatCheck();
@@ -25,21 +27,23 @@
 </svelte:head>
 
 <div class="app">
-	<header>
-		<nav>
-			<a href="/" class="brand">{site.name}</a>
-			<div class="nav-links">
-				{#if !pb?.authStore?.isValid}
-					<a href="/login">Login</a>
-				{:else}
-					<a href="/cards">New card</a>
-					{#if isSuperUser}
-						<a href="/projects/create">New project</a>
+	{#if !embed}
+		<header>
+			<nav>
+				<a href="/" class="brand">{site.name}</a>
+				<div class="nav-links">
+					{#if !pb?.authStore?.isValid}
+						<a href="/login">Login</a>
+					{:else}
+						<a href="/cards">New card</a>
+						{#if isSuperUser}
+							<a href="/projects/create">New project</a>
+						{/if}
 					{/if}
-				{/if}
-			</div>
-		</nav>
-	</header>
+				</div>
+			</nav>
+		</header>
+	{/if}
 	<main>
 		<slot />
 	</main>

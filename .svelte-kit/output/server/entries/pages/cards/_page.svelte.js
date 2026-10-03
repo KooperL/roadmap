@@ -1,6 +1,6 @@
 import { c as create_ssr_component, l as subscribe, e as escape, d as add_attribute, n as each } from "../../../chunks/ssr.js";
-import { p as page, g as goto } from "../../../chunks/stores2.js";
-import { u as updateCardState, f as fetchStatus, a as cardCategoryState, b as cardShallowHistoryState, d as deleteCardState, e as createCardState, p as projectsState, g as usersState } from "../../../chunks/stores.js";
+import { p as page, g as goto } from "../../../chunks/stores.js";
+import { u as updateCardState, f as fetchStatus, a as cardCategoryState, b as cardShallowHistoryState, d as deleteCardState, e as createCardState, p as projectsState, g as usersState } from "../../../chunks/stores2.js";
 import { l as logger, p as pb } from "../../../chunks/logger.js";
 import { a as toast } from "../../../chunks/toast.js";
 function hashCode(str) {

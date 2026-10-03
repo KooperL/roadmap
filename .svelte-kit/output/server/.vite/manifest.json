@@ -50,16 +50,16 @@
     "file": "chunks/stores.js",
     "name": "stores",
     "imports": [
-      "_index.js"
+      "_ssr.js",
+      "_exports.js",
+      "_ssr2.js"
     ]
   },
   "_stores2.js": {
     "file": "chunks/stores2.js",
     "name": "stores",
     "imports": [
-      "_ssr.js",
-      "_exports.js",
-      "_ssr2.js"
+      "_index.js"
     ]
   },
   "_toast.js": {
@@ -76,7 +76,7 @@
     "isEntry": true,
     "imports": [
       "_ssr.js",
-      "_stores2.js"
+      "_stores.js"
     ]
   },
   "node_modules/@sveltejs/kit/src/runtime/server/index.js": {
@@ -97,8 +97,9 @@
     "isEntry": true,
     "imports": [
       "_ssr.js",
-      "_config.js",
       "_stores.js",
+      "_config.js",
+      "_stores2.js",
       "_logger.js",
       "_toast.js"
     ],
@@ -113,7 +114,7 @@
     "isEntry": true,
     "imports": [
       "_ssr.js",
-      "_stores.js",
+      "_stores2.js",
       "_logger.js"
     ],
     "css": [
@@ -127,8 +128,8 @@
     "isEntry": true,
     "imports": [
       "_ssr.js",
-      "_stores2.js",
       "_stores.js",
+      "_stores2.js",
       "_logger.js",
       "_toast.js"
     ],
@@ -146,5 +147,26 @@
       "_logger.js",
       "_config.js"
     ]
+  },
+  "src/routes/projects/[id]/+page.svelte": {
+    "file": "entries/pages/projects/_id_/_page.svelte.js",
+    "name": "entries/pages/projects/_id_/_page.svelte",
+    "src": "src/routes/projects/[id]/+page.svelte",
+    "isEntry": true,
+    "imports": [
+      "_ssr.js",
+      "_stores.js",
+      "_stores2.js",
+      "_logger.js"
+    ],
+    "css": [
+      "_app/immutable/assets/_page.NfY24SSc.css"
+    ]
+  },
+  "src/routes/projects/[id]/+page.ts": {
+    "file": "entries/pages/projects/_id_/_page.ts.js",
+    "name": "entries/pages/projects/_id_/_page.ts",
+    "src": "src/routes/projects/[id]/+page.ts",
+    "isEntry": true
   }
 }

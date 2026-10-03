@@ -18,6 +18,7 @@
 	}
 
 	interface ProjectBoard {
+		id: string;
 		name: string;
 		columns: StatusColumn[];
 	}
@@ -70,7 +71,7 @@
 				}
 			}
 
-			return { name: project.name, columns };
+			return { id: project.id, name: project.name, columns };
 		});
 	}
 
@@ -89,7 +90,7 @@
 	{#each boards as board}
 		<section class="board">
 			<div class="board-header">
-				<h2 class="board-title">{board.name}</h2>
+				<a href="/projects/{board.id}" class="board-title">{board.name}</a>
 				{#if isLoggedIn}
 					<a href="/cards?project={board.name}" class="add-card">+ Add card</a>
 				{/if}

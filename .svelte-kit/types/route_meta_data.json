@@ -1,5 +1,8 @@
 {
 	"/": [],
 	"/cards": [],
-	"/login": []
+	"/login": [],
+	"/projects/[id]": [
+		"src/routes/projects/[id]/+page.ts"
+	]
 }
